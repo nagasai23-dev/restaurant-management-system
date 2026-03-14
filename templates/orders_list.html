@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Orders | RestaurantMS{% endblock %}
+
+{% block extra_css %}
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/orders_list.css' %}">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Orders</h2>
+
+    {% if messages %}
+        {% for m in messages %}
+            <p class="message {{ m.tags }}">{{ m }}</p>
+        {% endfor %}
+    {% endif %}
+
+    <table id="ordersTable" class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Table</th>
+                <th>Created At</th>
+                <th>Status</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for o in orders %}
+            <tr>
+                <td>#{{ o.id }}</td>
+                <td>
+                    {% if o.table %}
+                        Table {{ o.table.table_number }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>{{ o.created_at }}</td>
+                <td>{{ o.status }}</td>
+                <td><a href="{% url 'order_detail' o.id %}" class="link-btn">View</a></td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="5">No orders yet.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('#ordersTable').DataTable({
+                pageLength: 10,
+                lengthChange: true,
+                ordering: true,
+                searching: true
+            });
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Home | RestaurantMS{% endblock %}
+
+{% block extra_css %}
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="home-container">
+    <h2>Welcome to Restaurant Management System</h2>
+    <p class="subtitle">
+        Manage tables, orders, kitchen and billing with role-based access.
+    </p>
+
+   <div class="cards-grid">
+
+    <div class="home-card menu-card">
+        <h3>Menu</h3>
+        <p>View all available categories and menu items with prices.</p>
+        <a href="{% url 'menu' %}" class="card-btn">Go to Menu</a>
+    </div>
+
+    {% if can_see_tables %}
+    <div class="home-card tables-card">
+        <h3>Tables</h3>
+        <p>Check table availability and current occupancy.</p>
+        <a href="{% url 'tables' %}" class="card-btn">View Tables</a>
+    </div>
+    {% endif %}
+
+    {% if can_see_new_order %}
+    <div class="home-card create-order-card">
+        <h3>New Order</h3>
+        <p>Create a new order for any available table.</p>
+        <a href="{% url 'create_order' %}" class="card-btn">Create Order</a>
+    </div>
+    {% endif %}
+
+    {% if can_see_orders %}
+    <div class="home-card orders-card">
+        <h3>Orders</h3>
+        <p>View and manage all restaurant orders.</p>
+        <a href="{% url 'orders_list' %}" class="card-btn">View Orders</a>
+    </div>
+    {% endif %}
+
+    {% if can_see_kitchen %}
+    <div class="home-card kitchen-card">
+        <h3>Kitchen</h3>
+        <p>Track pending and in-progress orders.</p>
+        <a href="{% url 'kitchen_view' %}" class="card-btn">Kitchen Panel</a>
+    </div>
+    {% endif %}
+
+    {% if can_see_dashboard %}
+    <div class="home-card dashboard-card">
+        <h3>Analytics Dashboard</h3>
+        <p>View sales analytics & time-based reports.</p>
+        <a href="{% url 'dashboard' %}" class="card-btn">Open Dashboard</a>
+    </div>
+    {% endif %}
+
+</div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{# For now empty. Later we can add small JS here if needed #}
+{% endblock %}

@@ -1,0 +1,191 @@
+/* ===== Global layout ===== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #f9fafb;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ===== Header / Navbar (same pattern as other pages) ===== */
+
+header {
+    background-color: #020617;
+    color: #fff;
+    padding: 10px 0;
+    width: 100%;
+}
+
+.header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 15px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+header h1 {
+    font-size: 20px;
+    margin: 0;
+    white-space: nowrap;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    white-space: nowrap;
+    overflow-x: auto;
+}
+
+nav::-webkit-scrollbar {
+    height: 6px;
+}
+nav::-webkit-scrollbar-thumb {
+    background-color: #3b4751;
+    border-radius: 3px;
+}
+
+nav a {
+    color: #e5e7eb;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+/* ===== Main form container ===== */
+
+main {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px 15px;
+}
+
+.form-container {
+    width: 100%;
+    max-width: 380px;
+    background-color: #0b1220;
+    padding: 24px 22px;
+    border-radius: 10px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    border: 1px solid #1f2937;
+}
+
+.form-container h2 {
+    margin-top: 0;
+    margin-bottom: 18px;
+    font-size: 20px;
+    text-align: center;
+}
+
+/* ===== Form elements ===== */
+
+label {
+    display: block;
+    margin-top: 10px;
+    margin-bottom: 4px;
+    font-size: 13px;
+    color: #e5e7eb;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 6px;
+    border: 1px solid #4b5563;
+    background-color: #020617;
+    color: #f9fafb;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.7);
+}
+
+/* ===== Button ===== */
+
+button {
+    margin-top: 16px;
+    width: 100%;
+    padding: 9px 10px;
+    background: linear-gradient(135deg, #2563eb, #22c55e);
+    border: none;
+    border-radius: 6px;
+    color: #f9fafb;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.1s ease;
+}
+
+button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(22, 163, 74, 0.45);
+}
+
+button:active {
+    transform: translateY(0);
+    box-shadow: none;
+    opacity: 0.9;
+}
+
+/* ===== Error & helper text ===== */
+
+.error {
+    background-color: #b91c1c;
+    color: #fee2e2;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.small-text {
+    font-size: 13px;
+    margin-top: 14px;
+    text-align: center;
+    color: #9ca3af;
+}
+
+.small-text a {
+    color: #38bdf8;
+    text-decoration: none;
+}
+
+.small-text a:hover {
+    text-decoration: underline;
+}
+
+/* ===== Footer ===== */
+
+footer {
+    text-align: center;
+    padding: 8px 0;
+    background-color: #020617;
+    font-size: 12px;
+    color: #9ca3af;
+}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Tables | RestaurantMS{% endblock %}
+
+{% block extra_css %}
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/tables.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Restaurant Tables</h2>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Table No</th>
+                <th>Capacity</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for t in tables %}
+            <tr>
+                <td>{{ t.table_number }}</td>
+                <td>{{ t.capacity }}</td>
+                <td>
+                    {% if t.is_available %}
+                        <span class="status available">Available</span>
+                    {% else %}
+                        <span class="status occupied">Occupied</span>
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="3">No tables found.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

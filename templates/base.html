@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}RestaurantMS{% endblock %}</title>
+    {% load static %}
+
+    <!-- Common base styles -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Page-specific CSS -->
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <h1>Restaurant Management System</h1>
+
+        <nav>
+            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'menu' %}">Menu</a>
+
+            {% if can_see_tables %}
+                <a href="{% url 'tables' %}">Tables</a>
+            {% endif %}
+            {% if can_see_new_order %}
+                <a href="{% url 'create_order' %}">New Order</a>
+            {% endif %}
+            {% if can_see_orders %}
+                <a href="{% url 'orders_list' %}">Orders</a>
+            {% endif %}
+            {% if can_see_kitchen %}
+                <a href="{% url 'kitchen_view' %}">Kitchen</a>
+            {% endif %}
+            {% if can_see_dashboard %}
+                <a href="{% url 'dashboard' %}">Dashboard</a>
+            {% endif %}
+            <!-- {% if can_see_admin %}
+                <a href="/admin/">Admin</a>
+            {% endif %} -->
+
+            {% if user.is_authenticated %}
+                <span class="user-info">
+                    Hi, {{ user.username }}
+                    {% if user_role %}
+                        ({{ user_role|title }})
+                    {% endif %}
+                </span>
+                <a href="{% url 'logout' %}" class="logout-link">Logout</a>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a href="{% url 'signup' %}">Signup</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<footer>
+    <p>&copy; 2026 RestaurantMS. All rights reserved.</p>
+</footer>
+
+<!-- Page-specific JS (for D3/DataTables etc.) -->
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

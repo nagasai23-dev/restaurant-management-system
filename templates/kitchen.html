@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Kitchen | RestaurantMS{% endblock %}
+
+{% block extra_css %}
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/kitchen.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Kitchen Orders</h2>
+
+    {% if messages %}
+        {% for m in messages %}
+            <p class="message {{ m.tags }}">{{ m }}</p>
+        {% endfor %}
+    {% endif %}
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Table</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for o in orders %}
+            <tr>
+                <td>#{{ o.id }}</td>
+                <td>
+                    {% if o.table %}
+                        Table {{ o.table.table_number }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>{{ o.status }}</td>
+                <td>
+                    {% if o.status == 'PENDING' %}
+                        <form method="post" action="{% url 'set_order_inprogress' o.id %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-small btn-blue">Start Cooking</button>
+                        </form>
+                    {% elif o.status == 'IN_PROGRESS' %}
+                        <form method="post" action="{% url 'set_order_served' o.id %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-small btn-green">Mark Served</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="4">No pending or in-progress orders.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

@@ -1,0 +1,433 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard | RestaurantMS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-container">
+
+    <!-- ===== TOP BAR ===== -->
+    <div class="dashboard-topbar">
+
+        <div class="range-info">
+            <div class="range-label">{{ range_label }}</div>
+            <div class="range-dates">{{ date_from }} → {{ date_to }}</div>
+        </div>
+
+        <div class="filters-inline">
+
+            <select
+                class="filter-select"
+                onchange="location='?range=' + this.value">
+                <option value="today" {% if range_key == "today" %}selected{% endif %}>Today</option>
+                <option value="yesterday" {% if range_key == "yesterday" %}selected{% endif %}>Yesterday</option>
+                <option value="last5" {% if range_key == "last5" %}selected{% endif %}>Last 5 Days</option>
+                <option value="last10" {% if range_key == "last10" %}selected{% endif %}>Last 10 Days</option>
+                <option value="last30" {% if range_key == "last30" %}selected{% endif %}>Last 30 Days</option>
+            </select>
+
+            <form method="get" class="date-inline-form">
+                <input type="hidden" name="mode" value="range">
+
+                <input
+                    type="date"
+                    name="start_date"
+                    value="{{ date_from }}"
+                    min="{{ min_date }}"
+                    max="{{ max_date }}"
+                    class="date-input">
+
+                <span class="arrow">→</span>
+
+                <input
+                    type="date"
+                    name="end_date"
+                    value="{{ date_to }}"
+                    min="{{ min_date }}"
+                    max="{{ max_date }}"
+                    class="date-input">
+
+                <button type="submit" class="apply-btn">Apply</button>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- ===== SUMMARY CARDS ===== -->
+    <div class="summary-cards">
+
+        <!-- Total Sales -->
+        <div class="summary-card">
+            <div class="icon bg-blue">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M6 3h12M6 7h12M9 11h6c2.2 0 4 1.8 4 4s-1.8 4-4 4H9V3"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+
+            <div class="summary-info">
+                <p>Total Sales</p>
+                <h2>₹ {{ total_sales }}</h2>
+            </div>
+        </div>
+
+        <!-- Total Orders -->
+        <div class="summary-card">
+            <div class="icon bg-green">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"
+                          stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+            </div>
+
+            <div class="summary-info">
+                <p>Total Orders</p>
+                <h2>{{ total_orders }}</h2>
+            </div>
+        </div>
+
+        <!-- Top Item -->
+        <div class="summary-card">
+            <div class="icon bg-yellow">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2l3 7h7l-5.5 4 2 7-6.5-4.5L5.5 20l2-7L2 9h7l3-7z"
+                          stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+            </div>
+
+            <div class="summary-info">
+                <p>Top Item</p>
+                <h2>{{ top_item_name|default:"None" }}</h2>
+                <small>Total items sold: {{ total_items_sold }}</small>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ===== CHARTS ROW ===== -->
+    <div class="charts-row">
+
+        <div class="chart-card">
+            <h4>Sales Over Time</h4>
+            <div id="salesChart"></div>
+        </div>
+
+        <div class="chart-card">
+            <h4>Top Selling Items</h4>
+            <div id="topItemsChart"></div>
+        </div>
+
+    </div>
+
+    <!-- ===== CATEGORY CHART ===== -->
+    <div class="chart-card">
+        <h4>Sales by Category</h4>
+
+        <div class="category-content">
+            <div id="categoryChart"></div>
+            <div id="categoryLegend" class="category-legend"></div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+
+{% block extra_js %}
+<script src="https://d3js.org/d3.v7.min.js"></script>
+
+<script>
+    const salesLabels = JSON.parse('{{ sales_labels_json|escapejs }}');
+    const salesValues = JSON.parse('{{ sales_values_json|escapejs }}');
+    const topItemsLabels = JSON.parse('{{ top_items_labels_json|escapejs }}');
+    const topItemsValues = JSON.parse('{{ top_items_values_json|escapejs }}');
+    const categoryLabels = JSON.parse('{{ category_labels_json|escapejs }}');
+    const categoryValues = JSON.parse('{{ category_values_json|escapejs }}');
+
+    const colorPalette = [
+        "#4e79a7", "#59a14f", "#f28e2b", "#e15759",
+        "#76b7b2", "#edc948", "#b07aa1", "#ff9da7"
+    ];
+
+    // Tooltip
+    const tooltip = d3.select("body")
+        .append("div")
+        .attr("class", "chart-tooltip")
+        .style("opacity", 0);
+
+    function showTooltip(html, event) {
+        tooltip.html(html)
+            .style("left", (event.pageX + 12) + "px")
+            .style("top", (event.pageY + 12) + "px")
+            .transition().duration(120)
+            .style("opacity", 1);
+    }
+
+    function hideTooltip() {
+        tooltip.transition().duration(120).style("opacity", 0);
+    }
+
+    // Date range popup behaviour
+    const displayEl = document.getElementById("dateRangeDisplay");
+    const popupEl = document.getElementById("dateRangePopup");
+    const cancelBtn = document.getElementById("dateRangeCancel");
+
+    if (displayEl && popupEl) {
+        displayEl.addEventListener("click", () => {
+            popupEl.classList.toggle("open");
+        });
+
+        document.addEventListener("click", (e) => {
+            if (!popupEl.contains(e.target) && !displayEl.contains(e.target)) {
+                popupEl.classList.remove("open");
+            }
+        });
+    }
+
+    if (cancelBtn && popupEl) {
+        cancelBtn.addEventListener("click", () => popupEl.classList.remove("open"));
+    }
+
+    // 1) Sales Over Time
+    if (salesLabels.length > 0) {
+        const container = document.getElementById("salesChart"); // change id per chart
+        const svgWidth = container.clientWidth;
+        const svgHeight = 260;
+        const margin = { top: 20, right: 20, bottom: 40, left: 50 };
+        const width = svgWidth - margin.left - margin.right;
+        const height = svgHeight - margin.top - margin.bottom;
+
+        const svg = d3.select("#salesChart")
+            .append("svg")
+            .attr("width", svgWidth)
+            .attr("height", svgHeight);
+
+        const g = svg.append("g")
+            .attr("transform", `translate(${margin.left},${margin.top})`);
+
+        const x = d3.scalePoint()
+            .domain(salesLabels)
+            .range([0, width])
+            .padding(0.5);
+
+        const y = d3.scaleLinear()
+            .domain([0, d3.max(salesValues) || 0])
+            .nice()
+            .range([height, 0]);
+
+        const line = d3.line()
+            .x((d, i) => x(salesLabels[i]))
+            .y(d => y(d));
+
+        g.append("g")
+            .attr("transform", `translate(0,${height})`)
+            .call(d3.axisBottom(x))
+            .selectAll("text")
+            .attr("transform", "rotate(-30)")
+            .style("text-anchor", "end")
+            .style("font-size", "10px");
+
+        g.append("g").call(d3.axisLeft(y));
+
+        g.append("path")
+            .datum(salesValues)
+            .attr("fill", "none")
+            .attr("stroke", "#2563eb")
+            .attr("stroke-width", 2)
+            .attr("d", line);
+
+        const salesData = salesLabels.map((label, i) => ({
+            label: label,
+            value: salesValues[i]
+        }));
+
+        g.selectAll(".dot")
+            .data(salesData)
+            .enter()
+            .append("circle")
+            .attr("class", "dot")
+            .attr("cx", d => x(d.label))
+            .attr("cy", d => y(d.value))
+            .attr("r", 3)
+            .attr("fill", "#1d4ed8")
+            .on("mouseover", function (event, d) {
+                d3.select(this).attr("r", 6);
+                showTooltip(`${d.label}<br>Sales: ₹ ${d.value}`, event);
+            })
+            .on("mouseout", function () {
+                d3.select(this).attr("r", 3);
+                hideTooltip();
+            });
+    } else {
+        d3.select("#salesChart")
+            .append("p")
+            .attr("class", "no-data")
+            .text("No data for this period.");
+    }
+
+    // 2) Top Selling Items
+    if (topItemsLabels.length > 0) {
+        const svgWidth2 = 430;
+        const svgHeight2 = 260;
+        const margin2 = { top: 20, right: 20, bottom: 60, left: 50 };
+        const width2 = svgWidth2 - margin2.left - margin2.right;
+        const height2 = svgHeight2 - margin2.top - margin2.bottom;
+
+        const svg2 = d3.select("#topItemsChart")
+            .append("svg")
+            .attr("width", svgWidth2)
+            .attr("height", svgHeight2);
+
+        const g2 = svg2.append("g")
+            .attr("transform", `translate(${margin2.left},${margin2.top})`);
+
+        const x2 = d3.scaleBand()
+            .domain(topItemsLabels)
+            .range([0, width2])
+            .padding(0.3);
+
+        const y2 = d3.scaleLinear()
+            .domain([0, d3.max(topItemsValues) || 0])
+            .nice()
+            .range([height2, 0]);
+
+        const xAxis = g2.append("g")
+            .attr("transform", `translate(0,${height2})`)
+            .call(d3.axisBottom(x2));
+
+        xAxis.selectAll("text")
+            .text(d => d.length > 12 ? d.slice(0, 12) + "…" : d)
+            .attr("transform", "rotate(-25)")
+            .style("text-anchor", "end")
+            .style("font-size", "10px");
+
+        g2.append("g").call(d3.axisLeft(y2));
+
+        const barData = topItemsLabels.map((label, i) => ({
+            label: label,
+            value: topItemsValues[i]
+        }));
+
+        g2.selectAll(".bar")
+            .data(barData)
+            .enter()
+            .append("rect")
+            .attr("class", "bar")
+            .attr("x", d => x2(d.label))
+            .attr("y", d => y2(d.value))
+            .attr("width", x2.bandwidth())
+            .attr("height", d => height2 - y2(d.value))
+            .attr("fill", (d, i) => colorPalette[i % colorPalette.length])
+            .on("mouseover", function (event, d) {
+                d3.select(this).attr("opacity", 0.75);
+                showTooltip(`${d.label}<br>Items sold: ${d.value}`, event);
+            })
+            .on("mouseout", function () {
+                d3.select(this).attr("opacity", 1);
+                hideTooltip();
+            });
+    } else {
+        d3.select("#topItemsChart")
+            .append("p")
+            .attr("class", "no-data")
+            .text("No data for this period.");
+    }
+
+    // 3) Sales by Category (donut + legend)
+    if (categoryLabels.length > 0) {
+        const width = 260;
+        const height = 240;
+        const radius = Math.min(width, height) / 2 - 10;
+
+        const svg = d3.select("#categoryChart")
+            .append("svg")
+            .attr("width", width)
+            .attr("height", height)
+            .append("g")
+            .attr("transform", `translate(${width / 2},${height / 2})`);
+
+        const pie = d3.pie().value(d => d.value);
+
+        const data = categoryLabels.map((label, i) => ({
+            label: label,
+            value: categoryValues[i]
+        }));
+
+        const arc = d3.arc()
+            .innerRadius(50)
+            .outerRadius(radius);
+
+        const totalQty = d3.sum(data, d => d.value);
+
+        const slices = svg.selectAll("arc")
+            .data(pie(data))
+            .enter()
+            .append("path")
+            .attr("d", arc)
+            .attr("fill", (d, i) => colorPalette[i % colorPalette.length])
+            .each(function (d) { this._index = d.index; })
+            .on("mouseover", function (event, d) {
+                d3.select(this).transition().duration(120).attr("transform", "scale(1.03)");
+                showTooltip(`${d.data.label}<br>Items sold: ${d.data.value}`, event);
+                d3.selectAll(".legend-item").classed("active", (l, i) => i === d.index);
+            })
+            .on("mouseout", function () {
+                d3.select(this).transition().duration(120).attr("transform", "scale(1)");
+                hideTooltip();
+                d3.selectAll(".legend-item").classed("active", false);
+            });
+
+        const legend = d3.select("#categoryLegend")
+            .selectAll(".legend-item")
+            .data(data)
+            .enter()
+            .append("div")
+            .attr("class", "legend-item");
+
+        const legendLabel = legend.append("div")
+            .attr("class", "legend-label");
+
+        legendLabel.append("span")
+            .attr("class", "legend-color")
+            .style("background", (d, i) => colorPalette[i % colorPalette.length]);
+
+        legendLabel.append("span")
+            .text(d => d.label);
+
+        legend.append("div")
+            .html(d => {
+                const pct = totalQty ? ((d.value / totalQty) * 100).toFixed(1) : 0;
+                return `<span class="legend-value">${d.value}</span><span class="legend-percent"> (${pct}%)</span>`;
+            });
+
+        legend.on("mouseover", function (event, d) {
+            const i = data.indexOf(d);
+            d3.selectAll("#categoryChart path")
+                .transition().duration(120)
+                .attr("transform", (p, j) => j === i ? "scale(1.03)" : "scale(1)");
+            d3.selectAll(".legend-item").classed("active", (l, j) => j === i);
+            showTooltip(`${d.label}<br>Items sold: ${d.value}`, event);
+        }).on("mouseout", function () {
+            d3.selectAll("#categoryChart path")
+                .transition().duration(120)
+                .attr("transform", "scale(1)");
+            d3.selectAll(".legend-item").classed("active", false);
+            hideTooltip();
+        });
+
+    } else {
+        d3.select("#categoryChart")
+            .append("p")
+            .attr("class", "no-data")
+            .text("No data for this period.");
+    }
+</script>
+{% endblock %}
